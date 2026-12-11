@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: vox-publisher
+    runtime: docker
+    plan: free
+    envVars:
+      - key: TZ
+        value: Asia/Riyadh
+      - key: VOX_PUB_HOST
+        value: 0.0.0.0
+      - key: VOX_PUB_PORT
+        value: 4390

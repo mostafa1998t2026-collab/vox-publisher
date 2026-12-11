@@ -1,0 +1,1 @@
+# Vox Publisher application package

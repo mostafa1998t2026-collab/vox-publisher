@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vox Publisher — الناشر التلقائي ليوتيوب وتيك توك</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #131826;
+      --card-2: #192033;
+      --border: #252f4a;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --yt: #ef4444;
+      --tt: #06b6d4;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #f43f5e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #161d35 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    a { color: #818cf8; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 20px; }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      background: rgba(19, 24, 38, 0.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      display: grid; place-items: center; font-weight: 900; font-size: 20px;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+    }
+    .brand h1 { margin: 0; font-size: 20px; }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+    .header-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      background: var(--card-2); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.err { background: var(--err); }
+
+    /* Dry-run switch */
+    .dry-toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a; font-size: 12.5px; font-weight: 700;
+    }
+    .dry-toggle.live {
+      background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600;
+      transition: all .15s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards & Grids */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+    }
+    .stat-label { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+    .stat-val { font-size: 20px; font-weight: 800; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Hero Latest Video */
+    .hero {
+      display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 780px) { .hero { grid-template-columns: 1fr; } }
+    .video-preview-box {
+      position: relative; border-radius: 12px; overflow: hidden;
+      background: #000; border: 1px solid var(--border); aspect-ratio: 9 / 16;
+      max-height: 410px; width: 100%;
+    }
+    .video-preview-box video, .video-preview-box img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .meta-box {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-top: 10px;
+    }
+    .meta-box label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+    .meta-box p { margin: 0; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 10px; border: 1px solid transparent;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; transition: .15s;
+      color: #fff; background: var(--accent); text-decoration: none;
+    }
+    .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; }
+    .btn-yt { background: #dc2626; } .btn-yt:hover { background: #b91c1c; }
+    .btn-tt { background: #0891b2; } .btn-tt:hover { background: #0e7490; }
+    .btn-ok { background: #059669; } .btn-ok:hover { background: #047857; }
+    .btn-ghost { background: var(--card-2); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--accent); background: #202942; }
+    .btn-danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.3); }
+
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+    /* Library Grid */
+    .videos-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .v-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .v-thumb {
+      height: 180px; background: #07090f; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .v-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .v-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .v-title { font-weight: 800; font-size: 15px; line-height: 1.4; }
+    .v-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+    .v-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11.5px; padding: 3px 9px; border-radius: 999px; font-weight: 700;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.ok { background: rgba(16,185,129,.16); border-color: rgba(16,185,129,.4); color: #6ee7b7; }
+    .badge.warn { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.4); color: #fcd34d; }
+    .badge.err { background: rgba(244,63,94,.16); border-color: rgba(244,63,94,.4); color: #fda4af; }
+    .badge.yt { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+    .badge.tt { background: rgba(6,182,212,.15); border-color: rgba(6,182,212,.4); color: #67e8f9; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 13px; color: var(--muted); font-weight: 700; }
+    input[type="text"], input[type="password"], input[type="time"], input[type="datetime-local"], select, textarea {
+      background: #0d111d; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit;
+      outline: none; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 85px; resize: vertical; }
+
+    .days-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .day-chip {
+      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 700;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--muted); user-select: none;
+    }
+    .day-chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: right; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,0.02); }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .table-wrap { overflow-x: auto; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 18px; }
+
+    .toast {
+      position: fixed; bottom: 22px; left: 22px; z-index: 2000;
+      background: #1e293b; color: #fff; border: 1px solid var(--accent);
+      padding: 12px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: none; max-width: 440px;
+    }
+    .toast.show { display: block; }
+
+    .guide-step {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 12px; line-height: 1.7; font-size: 13.5px;
+    }
+    .guide-step h4 { margin: 0 0 6px; color: #c7d2fe; }
+    code {
+      background: #090c14; padding: 2px 7px; border-radius: 6px; color: #7dd3fc;
+      direction: ltr; display: inline-block; font-family: Consolas, monospace; font-size: 12.5px;
+    }
+    .section-title { margin: 0 0 14px; font-size: 17px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">VP</div>
+        <div>
+          <h1>Vox Publisher</h1>
+          <p>النشر التلقائي والمجدول لفيديوهات Vox Studio 3 على يوتيوب وتيك توك</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <div class="pill" id="badge-vox"><span class="dot"></span><span>Vox Studio 3</span></div>
+        <div class="pill" id="badge-yt"><span class="dot"></span><span>YouTube</span></div>
+        <div class="pill" id="badge-tt"><span class="dot"></span><span>TikTok</span></div>
+        <button class="dry-toggle" id="btn-dry-toggle" onclick="toggleDryRun()">
+          🧪 وضع تجريبي (Dry-Run)
+        </button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="overview">🏠 الرئيسية وآخر فيديو</button>
+      <button class="tab-btn" data-tab="videos">🎬 فيديوهات Vox Studio 3</button>
+      <button class="tab-btn" data-tab="schedules">⏰ الجدول المنتظم والمهام</button>
+      <button class="tab-btn" data-tab="logs">📜 سجل النشر</button>
+      <button class="tab-btn" data-tab="settings">⚙️ الإعدادات وربط الحسابات</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <section class="panel active" id="tab-overview">
+      <div class="stats-grid">
+        <div class="card">
+          <div class="stat-label">فيديوهات Vox Studio 3</div>
+          <div class="stat-val" id="stat-videos-count">—</div>
+          <div class="stat-sub" id="stat-vox-path">C:\Projects\vox-studio-3</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">📌 الفيديو القادم للنشر التلقائي</div>
+          <div class="stat-val" id="stat-next-run" style="font-size:16px;">لا يوجد جدول مفعل</div>
+          <div class="stat-sub" id="stat-next-label">فعّل جدولاً من تبويب الجدول المنتظم</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">حساب يوتيوب (YouTube Data API)</div>
+          <div class="stat-val" id="stat-yt" style="font-size:16px;">غير مربوط</div>
+          <div class="stat-sub" id="stat-yt-sub">اضبطه من الإعدادات</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">حساب تيك توك (Content Posting API)</div>
+          <div class="stat-val" id="stat-tt" style="font-size:16px;">غير مربوط</div>
+          <div class="stat-sub" id="stat-tt-sub">اضبطه من الإعدادات</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>🔥 آخر فيديو تم إنشاؤه في Vox Studio 3</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btn-drive-sync" onclick="syncToDrive()">☁️ رفع الجديد إلى Google Drive</button>
+            <button class="btn btn-ghost btn-sm" onclick="refreshAll()">🔄 تحديث</button>
+          </div>
+        </div>
+        <div id="latest-video-container">جاري التحميل...</div>
+      </div>
+    </section>
+
+    <!-- VIDEOS TAB -->
+    <section class="panel" id="tab-videos">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="section-title" style="margin:0;">
+          <span>🎬 جميع فيديوهات Vox Studio 3</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadVideos()">🔄 إعادة الفحص</button>
+        </div>
+      </div>
+      <div class="videos-grid" id="videos-grid"></div>
+    </section>
+
+    <!-- SCHEDULES TAB -->
+    <section class="panel" id="tab-schedules">
+      <div class="card" style="margin-bottom:18px;">
+        <h3 class="section-title">⏰ الجداول المنتظمة النشطة (المحفوظة حالياً)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الحالة</th>
+                <th>الاسم</th>
+                <th>الوقت</th>
+                <th>الأيام</th>
+                <th>المنصات</th>
+                <th>آخر تشغيل</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="schedules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <h3 class="section-title">➕ إضافة جدول نشر منتظم جديد</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label>اسم الجدول</label>
+            <input type="text" id="sched-name" value="نشر يومي تلقائي — آخر فيديو" />
+          </div>
+          <div class="field">
+            <label>وقت النشر (بتوقيت جهازك)</label>
+            <input type="time" id="sched-time" value="18:00" />
+          </div>
+          <div class="field">
+            <label>سلوك الاختيار</label>
+            <select id="sched-mode">
+              <option value="oldest_unpublished" selected>نشر أقدم فيديو غير منشور بالترتيب (1 ← 2 ← 3...)</option>
+              <option value="latest_unpublished">نشر أحدث فيديو فقط (إذا لم يُنشر بعد)</option>
+              <option value="latest_always">نشر أحدث فيديو دائماً</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>أيام الأسبوع</label>
+          <div class="days-row" id="sched-days"></div>
+        </div>
+        <div class="field">
+          <label>المنصات</label>
+          <div style="display:flex; gap:18px; align-items:center;">
+            <label style="display:flex; gap:6px; align-items:center; color:var(--text); cursor:pointer;">
+              <input type="checkbox" id="sched-yt" checked /> YouTube Shorts
+            </label>
+            <label style="display:flex; gap:6px; align-items:center; color:var(--text); cursor:pointer;">
+              <input type="checkbox" id="sched-tt" checked /> TikTok
+            </label>
+          </div>
+        </div>
+        <button class="btn" onclick="createRecurringSchedule()">💾 حفظ وإضافة الجدول</button>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">📅 الفيديوهات المجدولة لوقت محدد (مرة واحدة)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الفيديو</th>
+                <th>موعد النشر</th>
+                <th>المنصات</th>
+                <th>الحالة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="jobs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOGS TAB -->
+    <section class="panel" id="tab-logs">
+      <div class="card">
+        <div class="section-title">
+          <span>📜 سجل عمليات النشر</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadLogs()">🔄 تحديث السجل</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الوقت</th>
+                <th>الفيديو</th>
+                <th>المنصة</th>
+                <th>الحالة</th>
+                <th>المصدر</th>
+                <th>التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS TAB -->
+    <section class="panel" id="tab-settings">
+      <div class="card" style="margin-bottom:18px;">
+        <h3 class="section-title">📁 إعدادات Vox Studio 3 والتخزين السحابي (Google Drive)</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label>مصدر قراءة الفيديوهات للنشر</label>
+            <select id="set-storage-mode">
+              <option value="local">💻 محلي على جهازك (C:\Projects\vox-studio-3)</option>
+              <option value="google_drive">☁️ سحابي — Google Drive (للنشر 24/7 حتى لو اللابتوب مطفي)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>اسم مجلد Google Drive</label>
+            <input type="text" id="set-drive-folder" dir="ltr" placeholder="Vox Studio 3" />
+          </div>
+          <div class="field">
+            <label>مسار مشروع Vox Studio 3 المحلي</label>
+            <input type="text" id="set-vox-path" dir="ltr" />
+          </div>
+          <div class="field">
+            <label>رابط الأداة (Base URL للـ OAuth)</label>
+            <input type="text" id="set-base-url" dir="ltr" />
+          </div>
+        </div>
+        <label style="display:flex; gap:8px; align-items:center; cursor:pointer; margin-bottom:10px;">
+          <input type="checkbox" id="set-auto-drive" />
+          <span>☁️ رفع أي فيديو جديد من Vox Studio 3 تلقائياً إلى Google Drive (بدون تدخل منك)</span>
+        </label>
+        <label style="display:flex; gap:8px; align-items:center; cursor:pointer; margin-bottom:12px;">
+          <input type="checkbox" id="set-dry-run" />
+          <span>تفعيل الوضع التجريبي (Dry-Run) — يحاكي النشر بدون الرفع الفعلي حتى تنتهي من إعداد الحسابات</span>
+        </label>
+        <button class="btn" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+        <a class="btn btn-ok" href="/auth/drive/start" style="margin-right:8px;">☁️ ربط Google Drive</a>
+        <span id="drive-status-label" style="margin-right:10px; font-size:13px; color:var(--muted);"></span>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:18px;">
+        <!-- YouTube Card -->
+        <div class="card">
+          <h3 class="section-title">🔴 ربط YouTube Data API v3</h3>
+          <div class="field">
+            <label>Google Client ID</label>
+            <input type="text" id="set-yt-id" dir="ltr" placeholder="xxxx.apps.googleusercontent.com" />
+          </div>
+          <div class="field">
+            <label>Google Client Secret</label>
+            <input type="password" id="set-yt-secret" dir="ltr" placeholder="GOCSPX-..." />
+          </div>
+          <div class="field">
+            <label>خصوصية الفيديو عند النشر</label>
+            <select id="set-yt-privacy">
+              <option value="public">عام (Public)</option>
+              <option value="unlisted">غير مدرج (Unlisted)</option>
+              <option value="private">خاص (Private)</option>
+            </select>
+          </div>
+          <label style="display:flex; gap:8px; align-items:center; cursor:pointer; margin-bottom:14px; font-size:13px;">
+            <input type="checkbox" id="set-yt-thumb" /> رفع الصورة المصغرة تلقائياً (إذا توفرت)
+          </label>
+          <div class="actions-row">
+            <button class="btn" onclick="saveSettings()">💾 حفظ</button>
+            <a class="btn btn-yt" href="/auth/youtube/start">🔗 ربط حساب يوتيوب</a>
+            <button class="btn btn-danger btn-sm" onclick="disconnect('youtube')">فصل</button>
+          </div>
+        </div>
+
+        <!-- TikTok Card -->
+        <div class="card">
+          <h3 class="section-title">🎵 ربط TikTok Content Posting API</h3>
+          <div class="field">
+            <label>TikTok Client Key</label>
+            <input type="text" id="set-tt-key" dir="ltr" placeholder="aw..." />
+          </div>
+          <div class="field">
+            <label>TikTok Client Secret</label>
+            <input type="password" id="set-tt-secret" dir="ltr" placeholder="..." />
+          </div>
+          <div class="field">
+            <label>Redirect URI (نفس الرابط المضاف في TikTok Sandbox)</label>
+            <input type="text" id="set-tt-redirect" dir="ltr" placeholder="https://example.com/callback" />
+          </div>
+          <div class="field">
+            <label>طريقة النشر على تيك توك</label>
+            <select id="set-tt-mode">
+              <option value="inbox">مسودة في التطبيق (Inbox Draft — يعمل فوراً قبل موافقة تيك توك)</option>
+              <option value="direct">نشر مباشر (Direct Post — يتطلب موافقة تطبيق تيك توك)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>الخصوصية (للنشر المباشر)</label>
+            <select id="set-tt-privacy">
+              <option value="PUBLIC_TO_EVERYONE">عام للجميع</option>
+              <option value="MUTUAL_FOLLOW_FRIENDS">الأصدقاء فقط</option>
+              <option value="SELF_ONLY">أنا فقط (خاص)</option>
+            </select>
+          </div>
+          <div class="actions-row">
+            <button class="btn" onclick="saveSettings()">💾 حفظ</button>
+            <a class="btn btn-tt" href="/auth/tiktok/start" target="_blank">🔗 ربط حساب تيك توك</a>
+            <button class="btn btn-danger btn-sm" onclick="disconnect('tiktok')">فصل</button>
+          </div>
+          <div class="meta-box" style="margin-top:12px;">
+            <label>إكمال ربط تيك توك (بعد الضغط على "ربط" والموافقة، انسخ رابط الصفحة التي تفتح والصقه هنا):</label>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <input type="text" id="tt-callback-url" dir="ltr" placeholder="https://example.com/callback?code=..." />
+              <button class="btn btn-ok btn-sm" style="white-space:nowrap;" onclick="completeTikTokAuth()">✅ تأكيد الربط</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Setup Guide -->
+      <div class="card">
+        <h3 class="section-title">📘 دليل إعداد مفاتيح API الرسمية (خطوة بخطوة)</h3>
+        <div class="guide-step">
+          <h4>1️⃣ إعداد YouTube Data API v3 (مجاني تماماً)</h4>
+          <ol style="margin:6px 0 0; padding-right:20px;">
+            <li>افتح <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a> وأنشئ مشروعاً جديداً (مثلاً <code>Vox Publisher</code>).</li>
+            <li>من القائمة الجانبية: <b>APIs &amp; Services → Library</b> وابحث عن <b>YouTube Data API v3</b> واضغط <b>Enable</b>.</li>
+            <li>اذهب إلى <b>OAuth consent screen</b> واختر <b>External</b>، أضف بريدك الإلكتروني في <b>Test users</b>.</li>
+            <li>اذهب إلى <b>Credentials → Create Credentials → OAuth client ID → Web application</b>.</li>
+            <li>في خانة <b>Authorized redirect URIs</b> أضف هذا الرابط بالضبط:
+              <br /><code>http://127.0.0.1:4390/auth/youtube/callback</code>
+            </li>
+            <li>انسخ <b>Client ID</b> و<b>Client Secret</b> وألصقهما في الأعلى ثم اضغط <b>حفظ</b> ← <b>ربط حساب يوتيوب</b>.</li>
+          </ol>
+        </div>
+        <div class="guide-step">
+          <h4>2️⃣ إعداد TikTok Content Posting API</h4>
+          <ol style="margin:6px 0 0; padding-right:20px;">
+            <li>افتح <a href="https://developers.tiktok.com/" target="_blank">TikTok for Developers</a> وأنشئ تطبيقاً جديداً (Web App).</li>
+            <li>أضف المنتج <b>Content Posting API</b> و<b>Login Kit</b>.</li>
+            <li>في خانة <b>Redirect URI</b> أضف:
+              <br /><code>http://127.0.0.1:4390/auth/tiktok/callback</code>
+            </li>
+            <li><b>ملاحظة مهمة:</b> قبل حصول تطبيقك على مراجعة تيك توك (App Review)، استخدم وضع <b>Inbox Draft</b> (يرفع الفيديو مباشرة إلى مسودات تطبيق تيك توك على جوالك بضغطة زر!). وبعد الموافقة حوّله إلى <b>Direct Post</b> للنشر العام المباشر.</li>
+            <li>انسخ <b>Client Key</b> و<b>Client Secret</b> وألصقهما في الأعلى ثم اضغط <b>حفظ</b> ← <b>ربط حساب تيك توك</b>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PUBLISH / SCHEDULE MODAL -->
+  <div class="modal-backdrop" id="pub-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-title">نشر أو جدولة فيديو</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕ إغلاق</button>
+      </div>
+      <input type="hidden" id="m-file" />
+      <div class="field">
+        <label>العنوان (YouTube Title)</label>
+        <input type="text" id="m-title" />
+      </div>
+      <div class="field">
+        <label>وصف يوتيوب (YouTube Description + Hashtags)</label>
+        <textarea id="m-yt-desc"></textarea>
+      </div>
+      <div class="field">
+        <label>وصف تيك توك (TikTok Caption + Hashtags)</label>
+        <textarea id="m-tt-caption"></textarea>
+      </div>
+      <div class="field">
+        <label>المنصات المستهدفة</label>
+        <div style="display:flex; gap:18px;">
+          <label style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+            <input type="checkbox" id="m-plat-yt" checked /> YouTube Shorts
+          </label>
+          <label style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+            <input type="checkbox" id="m-plat-tt" checked /> TikTok
+          </label>
+        </div>
+      </div>
+      <div class="field" id="m-schedule-field">
+        <label>تاريخ ووقت النشر (للجدولة لوقت محدد)</label>
+        <input type="datetime-local" id="m-datetime" />
+      </div>
+      <div class="actions-row" style="justify-content:flex-start;">
+        <button class="btn btn-ok" id="m-btn-now" onclick="submitPublishNow()">🚀 نشر الآن</button>
+        <button class="btn" id="m-btn-sched" onclick="submitScheduleJob()">📅 جدولة للوقت المحدد</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DAY_NAMES = ["الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
+    let state = { status: null, videos: [], schedules: [], jobs: [], settings: null };
+    let selectedDays = new Set([0, 1, 2, 3, 4, 5, 6]);
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 4200);
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "videos") loadVideos();
+        if (btn.dataset.tab === "schedules") { loadSchedules(); loadJobs(); }
+        if (btn.dataset.tab === "logs") loadLogs();
+        if (btn.dataset.tab === "settings") loadSettings();
+      });
+    });
+
+    function renderDayChips() {
+      const box = document.getElementById("sched-days");
+      box.innerHTML = DAY_NAMES.map((name, idx) =>
+        `<span class="day-chip ${selectedDays.has(idx) ? "selected" : ""}" onclick="toggleDay(${idx})">${name}</span>`
+      ).join("");
+    }
+    function toggleDay(idx) {
+      if (selectedDays.has(idx)) selectedDays.delete(idx); else selectedDays.add(idx);
+      renderDayChips();
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "حدث خطأ غير متوقع");
+      return data;
+    }
+
+    async function loadStatus() {
+      const s = await api("/api/status");
+      state.status = s;
+
+      // Header pills
+      const voxPill = document.getElementById("badge-vox");
+      voxPill.innerHTML = `<span class="dot ${s.vox.ok ? "ok" : "err"}"></span><span>Vox Studio 3 (${s.vox.mp4_count})</span>`;
+
+      const ytPill = document.getElementById("badge-yt");
+      ytPill.innerHTML = `<span class="dot ${s.youtube.connected ? "ok" : "warn"}"></span><span>YouTube: ${s.youtube.connected ? esc(s.youtube.account_name) : "غير مربوط"}</span>`;
+
+      const ttPill = document.getElementById("badge-tt");
+      ttPill.innerHTML = `<span class="dot ${s.tiktok.connected ? "ok" : "warn"}"></span><span>TikTok: ${s.tiktok.connected ? esc(s.tiktok.account_name) : "غير مربوط"}</span>`;
+
+      const dryBtn = document.getElementById("btn-dry-toggle");
+      if (s.dry_run) {
+        dryBtn.classList.remove("live");
+        dryBtn.textContent = "🧪 وضع تجريبي (Dry-Run)";
+      } else {
+        dryBtn.classList.add("live");
+        dryBtn.textContent = "🟢 وضع النشر الحقيقي (Live)";
+      }
+
+      // Stats
+      document.getElementById("stat-videos-count").textContent = s.vox.mp4_count + " فيديو";
+      document.getElementById("stat-vox-path").textContent = s.vox.project_path;
+      document.getElementById("stat-yt").textContent = s.youtube.connected ? ("✅ " + s.youtube.account_name) : "⚠️ غير مربوط";
+      document.getElementById("stat-yt-sub").textContent = s.youtube.connected ? "جاهز للنشر المباشر" : "أضف المفاتيح من الإعدادات";
+      document.getElementById("stat-tt").textContent = s.tiktok.connected ? ("✅ " + s.tiktok.account_name) : "⚠️ غير مربوط";
+      document.getElementById("stat-tt-sub").textContent = s.tiktok.publish_mode === "direct" ? "وضع النشر المباشر (Direct)" : "وضع المسودات (Inbox Draft)";
+
+      if (s.next_run) {
+        const nextVid = s.next_auto_video;
+        document.getElementById("stat-next-run").textContent = "🕒 " + s.next_run.scheduled_at;
+        document.getElementById("stat-next-label").textContent = nextVid
+          ? `سيُنشر: "${nextVid.title}" (${nextVid.file})`
+          : "جميع الفيديوهات منشورة — بانتظار فيديو جديد";
+      } else {
+        document.getElementById("stat-next-run").textContent = "لا يوجد جدول مفعل";
+        document.getElementById("stat-next-label").textContent = "فعّل جدولاً من تبويب الجدول المنتظم";
+      }
+
+      // Latest video card
+      const box = document.getElementById("latest-video-container");
+      const v = s.latest_video;
+      if (!v) {
+        box.innerHTML = `<p style="color:var(--muted);">لم يتم العثور على فيديوهات في <code>${esc(s.vox.project_path)}</code>.</p>`;
+        return;
+      }
+      const ytBadge = v.published?.youtube ? `<span class="badge ok">✅ منشور على يوتيوب</span>` : `<span class="badge">لم يُنشر على يوتيوب</span>`;
+      const ttBadge = v.published?.tiktok ? `<span class="badge ok">✅ منشور على تيك توك</span>` : `<span class="badge">لم يُنشر على تيك توك</span>`;
+      const voxPubBadge = v.vox_published
+        ? `<button class="badge ok" style="cursor:pointer" onclick="toggleVoxPublished('${esc(v.file)}', false)">✅ تم النشر (Vox Studio 3) — لن يُنشر تلقائياً</button>`
+        : `<button class="badge" style="cursor:pointer" onclick="toggleVoxPublished('${esc(v.file)}', true)">⬜ تحديد كـ (تم النشر)</button>`;
+
+      box.innerHTML = `
+        <div class="hero">
+          <div class="video-preview-box">
+            <video controls preload="metadata" poster="${v.thumb_file ? "/api/media/" + encodeURIComponent(v.thumb_file) : ""}">
+              <source src="/api/media/${encodeURIComponent(v.file)}" type="video/mp4" />
+            </video>
+          </div>
+          <div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              ${voxPubBadge} ${ytBadge} ${ttBadge}
+              <span class="badge">📦 ${v.size_mb} MB</span>
+              <span class="badge">🕒 ${esc(v.created_str)}</span>
+            </div>
+            <h2 style="margin:0 0 8px; font-size:20px;">${esc(v.title)}</h2>
+            <div class="meta-box">
+              <label>🔴 وصف YouTube Shorts</label>
+              <p>${esc(v.publish_youtube)}</p>
+            </div>
+            <div class="meta-box">
+              <label>🎵 وصف TikTok</label>
+              <p>${esc(v.publish_tiktok)}</p>
+            </div>
+            <div class="actions-row">
+              <button class="btn btn-ok" onclick="quickPublishLatest()">🚀 نشر آخر فيديو الآن (يوتيوب + تيك توك)</button>
+              <button class="btn" onclick='openModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>✏️ تعديل / جدولة لوقت محدد</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function syncToDrive() {
+      const btn = document.getElementById("btn-drive-sync");
+      if (btn) btn.disabled = true;
+      showToast("☁️ جاري رفع الفيديوهات غير المنشورة إلى Google Drive...");
+      try {
+        const res = await api("/api/drive/sync", { method: "POST" });
+        showToast(`✅ تمت المزامنة مع Google Drive! تم رفع ${res.uploaded_count} فيديو جديد (وتخطي ${res.skipped_count}).`);
+        await refreshAll();
+      } catch (e) {
+        showToast("❌ خطأ في Google Drive: " + e.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function toggleVoxPublished(file, published) {
+      await api("/api/videos/published", { method: "POST", body: JSON.stringify({ video_file: file, published }) });
+      showToast(published ? "✅ تم تحديد الفيديو كـ (تم النشر) — لن يُنشر تلقائياً" : "↩️ تم إلغاء حالة النشر");
+      await refreshAll();
+    }
+
+    async function toggleDryRun() {
+      const next = !state.status?.dry_run;
+      await api("/api/settings", { method: "POST", body: JSON.stringify({ dry_run: next }) });
+      showToast(next ? "تم تفعيل الوضع التجريبي (Dry-Run)" : "تم التحويل إلى وضع النشر الحقيقي (Live)");
+      await loadStatus();
+    }
+
+    async function quickPublishLatest() {
+      const modeText = state.status?.dry_run ? "الوضع التجريبي" : "النشر الحقيقي";
+      if (!confirm(`هل تريد نشر آخر فيديو من Vox Studio 3 الآن على يوتيوب وتيك توك؟\n(الوضع الحالي: ${modeText})`)) return;
+      showToast("⏳ جاري معالجة النشر...");
+      try {
+        const res = await api("/api/publish/latest", {
+          method: "POST",
+          body: JSON.stringify({ platforms: ["youtube", "tiktok"], skip_if_already_published: false }),
+        });
+        const ytMsg = res.results?.youtube?.message || "";
+        const ttMsg = res.results?.tiktok?.message || "";
+        showToast(`✅ اكتملت العملية!\nYouTube: ${ytMsg}`);
+        console.log("Publish result:", res);
+        await refreshAll();
+      } catch (e) {
+        showToast("❌ خطأ: " + e.message);
+      }
+    }
+
+    async function loadVideos() {
+      const data = await api("/api/videos");
+      state.videos = data.videos || [];
+      const grid = document.getElementById("videos-grid");
+      if (!state.videos.length) {
+        grid.innerHTML = `<div class="card">لا توجد فيديوهات حالياً.</div>`;
+        return;
+      }
+      grid.innerHTML = state.videos.map((v, i) => `
+        <div class="v-card">
+          <div class="v-thumb">
+            ${v.thumb_file
+              ? `<img src="/api/media/${encodeURIComponent(v.thumb_file)}" alt="" loading="lazy" />`
+              : `<span style="color:var(--muted);">🎬 ${esc(v.file)}</span>`}
+          </div>
+          <div class="v-body">
+            <div class="v-title">${i === 0 ? "🔥 " : ""}${esc(v.title)}</div>
+            <div class="v-meta">
+              <span>🕒 ${esc(v.created_str)}</span>
+              <span>📦 ${v.size_mb} MB</span>
+            </div>
+            <div class="v-badges">
+              ${v.vox_published
+                ? `<button class="badge ok" style="cursor:pointer" onclick="toggleVoxPublished('${esc(v.file)}', false)">✅ تم النشر</button>`
+                : `<button class="badge" style="cursor:pointer" onclick="toggleVoxPublished('${esc(v.file)}', true)">⬜ لم يُنشر</button>`}
+              ${v.published?.youtube ? `<span class="badge ok">YT ✓</span>` : `<span class="badge">YT —</span>`}
+              ${v.published?.tiktok ? `<span class="badge ok">TT ✓</span>` : `<span class="badge">TT —</span>`}
+            </div>
+            <div class="actions-row" style="margin-top:auto;">
+              <button class="btn btn-sm" onclick='openModalByIndex(${i})'>🚀 نشر / جدولة</button>
+              <a class="btn btn-ghost btn-sm" href="/api/media/${encodeURIComponent(v.file)}" target="_blank">▶️ معاينة</a>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openModalByIndex(idx) {
+      openModal(state.videos[idx]);
+    }
+
+    function openModal(v) {
+      document.getElementById("m-file").value = v.file;
+      document.getElementById("m-title").value = v.title || "";
+      document.getElementById("m-yt-desc").value = v.publish_youtube || v.description || "";
+      document.getElementById("m-tt-caption").value = v.publish_tiktok || v.description || "";
+      document.getElementById("m-plat-yt").checked = true;
+      document.getElementById("m-plat-tt").checked = true;
+      // Default datetime: +1 hour
+      const d = new Date(Date.now() + 3600 * 1000);
+      const pad = n => String(n).padStart(2, "0");
+      document.getElementById("m-datetime").value =
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      document.getElementById("pub-modal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("pub-modal").classList.remove("open");
+    }
+
+    function getModalPlatforms() {
+      const p = [];
+      if (document.getElementById("m-plat-yt").checked) p.push("youtube");
+      if (document.getElementById("m-plat-tt").checked) p.push("tiktok");
+      return p;
+    }
+
+    async function submitPublishNow() {
+      const platforms = getModalPlatforms();
+      if (!platforms.length) return showToast("اختر منصة واحدة على الأقل.");
+      const btn = document.getElementById("m-btn-now");
+      btn.disabled = true;
+      showToast("⏳ جاري النشر...");
+      try {
+        await api("/api/publish/now", {
+          method: "POST",
+          body: JSON.stringify({
+            video_file: document.getElementById("m-file").value,
+            platforms,
+            title: document.getElementById("m-title").value,
+            youtube_description: document.getElementById("m-yt-desc").value,
+            tiktok_caption: document.getElementById("m-tt-caption").value,
+          }),
+        });
+        closeModal();
+        showToast("✅ تمت عملية النشر! راجع تبويب (سجل النشر) للتفاصيل.");
+        await refreshAll();
+      } catch (e) {
+        showToast("❌ خطأ: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function submitScheduleJob() {
+      const platforms = getModalPlatforms();
+      const dt = document.getElementById("m-datetime").value;
+      if (!platforms.length) return showToast("اختر منصة واحدة على الأقل.");
+      if (!dt) return showToast("اختر تاريخ ووقت النشر.");
+      try {
+        await api("/api/jobs", {
+          method: "POST",
+          body: JSON.stringify({
+            video_file: document.getElementById("m-file").value,
+            title: document.getElementById("m-title").value,
+            youtube_description: document.getElementById("m-yt-desc").value,
+            tiktok_caption: document.getElementById("m-tt-caption").value,
+            platforms,
+            scheduled_at: dt,
+          }),
+        });
+        closeModal();
+        showToast("📅 تمت جدولة الفيديو بنجاح!");
+        await loadStatus();
+        await loadJobs();
+      } catch (e) {
+        showToast("❌ خطأ: " + e.message);
+      }
+    }
+
+    // Schedules
+    async function loadSchedules() {
+      const data = await api("/api/schedules");
+      state.schedules = data.schedules || [];
+      const tb = document.getElementById("schedules-tbody");
+      if (!state.schedules.length) {
+        tb.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">لا توجد جداول منتظمة بعد.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = state.schedules.map(s => `
+        <tr>
+          <td>
+            <button class="btn btn-sm ${s.enabled ? "btn-ok" : "btn-ghost"}" onclick="toggleSchedule(${s.id}, ${!s.enabled})">
+              ${s.enabled ? "✅ مفعل" : "⏸️ متوقف"}
+            </button>
+          </td>
+          <td><b>${esc(s.name)}</b><div style="font-size:11.5px;color:var(--muted);">${s.mode === "oldest_unpublished" ? "أقدم فيديو غير منشور بالترتيب" : s.mode === "latest_unpublished" ? "أحدث فيديو غير منشور" : "أحدث فيديو دائماً"}</div></td>
+          <td><code>${esc(s.time_hhmm)}</code></td>
+          <td>${s.days.length === 7 ? "يومياً" : s.days.map(d => DAY_NAMES[d]).join("، ")}</td>
+          <td>${s.platforms.map(p => `<span class="badge ${p === "youtube" ? "yt" : "tt"}">${p}</span>`).join(" ")}</td>
+          <td style="color:var(--muted);">${s.last_triggered_date || "—"}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteSchedule(${s.id})">حذف</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function createRecurringSchedule() {
+      const platforms = [];
+      if (document.getElementById("sched-yt").checked) platforms.push("youtube");
+      if (document.getElementById("sched-tt").checked) platforms.push("tiktok");
+      if (!platforms.length) return showToast("اختر منصة واحدة على الأقل.");
+      if (!selectedDays.size) return showToast("اختر يوماً واحداً على الأقل.");
+
+      await api("/api/schedules", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("sched-name").value || "جدول تلقائي",
+          time_hhmm: document.getElementById("sched-time").value || "18:00",
+          days: Array.from(selectedDays).sort(),
+          platforms,
+          mode: document.getElementById("sched-mode").value,
+          enabled: true,
+        }),
+      });
+      showToast("✅ تمت إضافة الجدول المنتظم وتفعيله!");
+      await loadSchedules();
+      await loadStatus();
+    }
+
+    async function toggleSchedule(id, enabled) {
+      await api(`/api/schedules/${id}`, { method: "PATCH", body: JSON.stringify({ enabled }) });
+      await loadSchedules();
+      await loadStatus();
+    }
+
+    async function deleteSchedule(id) {
+      if (!confirm("حذف هذا الجدول؟")) return;
+      await api(`/api/schedules/${id}`, { method: "DELETE" });
+      await loadSchedules();
+      await loadStatus();
+    }
+
+    async function loadJobs() {
+      const data = await api("/api/jobs");
+      const jobs = data.jobs || [];
+      const tb = document.getElementById("jobs-tbody");
+      if (!jobs.length) {
+        tb.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">لا توجد فيديوهات مجدولة لوقت محدد.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = jobs.map(j => `
+        <tr>
+          <td><b>${esc(j.title)}</b><div style="font-size:11.5px;color:var(--muted);">${esc(j.video_file)}</div></td>
+          <td><code>${esc(j.scheduled_at.replace("T", " "))}</code></td>
+          <td>${j.platforms.map(p => `<span class="badge ${p === "youtube" ? "yt" : "tt"}">${p}</span>`).join(" ")}</td>
+          <td><span class="badge ${j.status === "done" ? "ok" : j.status === "failed" ? "err" : "warn"}">${esc(j.status)}</span></td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteJob(${j.id})">حذف</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function deleteJob(id) {
+      await api(`/api/jobs/${id}`, { method: "DELETE" });
+      await loadJobs();
+      await loadStatus();
+    }
+
+    // Logs
+    async function loadLogs() {
+      const data = await api("/api/logs?limit=100");
+      const logs = data.logs || [];
+      const tb = document.getElementById("logs-tbody");
+      if (!logs.length) {
+        tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">لا توجد عمليات نشر مسجلة بعد.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = logs.map(l => {
+        const cls = l.status === "success" ? "ok" : l.status === "dry_run" ? "warn" : l.status === "failed" ? "err" : "";
+        const label = l.status === "success" ? "نجح" : l.status === "dry_run" ? "تجريبي" : l.status === "failed" ? "فشل" : "تخطي";
+        const link = l.remote_url ? ` — <a href="${esc(l.remote_url)}" target="_blank">فتح الرابط</a>` : "";
+        return `
+          <tr>
+            <td style="white-space:nowrap;"><code>${esc(l.created_at.replace("T", " "))}</code></td>
+            <td><b>${esc(l.title)}</b><div style="font-size:11.5px;color:var(--muted);">${esc(l.video_file)}</div></td>
+            <td><span class="badge ${l.platform === "youtube" ? "yt" : l.platform === "tiktok" ? "tt" : ""}">${esc(l.platform)}</span></td>
+            <td><span class="badge ${cls}">${label}</span></td>
+            <td style="font-size:12px;color:var(--muted);">${esc(l.trigger_source)}</td>
+            <td style="font-size:12.5px;">${esc(l.message)}${link}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Settings
+    async function loadSettings() {
+      const s = await api("/api/settings");
+      state.settings = s;
+      document.getElementById("set-storage-mode").value = s.storage_mode || "local";
+      document.getElementById("set-drive-folder").value = s.drive_folder_name || "Vox Studio 3";
+      document.getElementById("set-vox-path").value = s.vox_project_path || "";
+      document.getElementById("set-base-url").value = s.base_url || "";
+      document.getElementById("set-auto-drive").checked = s.auto_drive_sync !== false;
+      document.getElementById("set-dry-run").checked = !!s.dry_run;
+      document.getElementById("set-yt-id").value = s.youtube_client_id || "";
+      document.getElementById("set-yt-secret").value = s.youtube_client_secret || "";
+      document.getElementById("set-yt-privacy").value = s.youtube_privacy || "public";
+      document.getElementById("set-yt-thumb").checked = !!s.youtube_upload_thumbnail;
+      document.getElementById("set-tt-key").value = s.tiktok_client_key || "";
+      document.getElementById("set-tt-secret").value = s.tiktok_client_secret || "";
+      document.getElementById("set-tt-redirect").value = s.tiktok_redirect_uri || "https://example.com/callback";
+      document.getElementById("set-tt-mode").value = s.tiktok_publish_mode || "inbox";
+      document.getElementById("set-tt-privacy").value = s.tiktok_privacy_level || "PUBLIC_TO_EVERYONE";
+      const dLbl = document.getElementById("drive-status-label");
+      if (dLbl && state.status?.google_drive) {
+        dLbl.textContent = state.status.google_drive.connected
+          ? ("✅ مربوط: " + state.status.google_drive.account_name)
+          : "⚠️ غير مربوط بعد";
+      }
+    }
+
+    async function saveSettings() {
+      await api("/api/settings", {
+        method: "POST",
+        body: JSON.stringify({
+          storage_mode: document.getElementById("set-storage-mode").value,
+          drive_folder_name: document.getElementById("set-drive-folder").value.trim() || "Vox Studio 3",
+          vox_project_path: document.getElementById("set-vox-path").value.trim(),
+          base_url: document.getElementById("set-base-url").value.trim(),
+          auto_drive_sync: document.getElementById("set-auto-drive").checked,
+          dry_run: document.getElementById("set-dry-run").checked,
+          youtube_client_id: document.getElementById("set-yt-id").value.trim(),
+          youtube_client_secret: document.getElementById("set-yt-secret").value.trim(),
+          youtube_privacy: document.getElementById("set-yt-privacy").value,
+          youtube_upload_thumbnail: document.getElementById("set-yt-thumb").checked,
+          tiktok_client_key: document.getElementById("set-tt-key").value.trim(),
+          tiktok_client_secret: document.getElementById("set-tt-secret").value.trim(),
+          tiktok_redirect_uri: document.getElementById("set-tt-redirect").value.trim(),
+          tiktok_publish_mode: document.getElementById("set-tt-mode").value,
+          tiktok_privacy_level: document.getElementById("set-tt-privacy").value,
+        }),
+      });
+      showToast("✅ تم حفظ الإعدادات بنجاح!");
+      await loadStatus();
+    }
+
+    async function completeTikTokAuth() {
+      const url = document.getElementById("tt-callback-url").value.trim();
+      if (!url) return showToast("الصق الرابط أولاً.");
+      try {
+        const res = await api("/auth/tiktok/complete", {
+          method: "POST",
+          body: JSON.stringify({ callback_url: url }),
+        });
+        document.getElementById("tt-callback-url").value = "";
+        showToast("✅ تم ربط حساب تيك توك بنجاح: " + (res.account_name || ""));
+        await loadStatus();
+      } catch (e) {
+        showToast("❌ خطأ: " + e.message);
+      }
+    }
+
+    async function disconnect(platform) {
+      await api(`/auth/${platform}/disconnect`, { method: "POST" });
+      showToast(`تم فصل حساب ${platform}`);
+      await loadStatus();
+    }
+
+    async function refreshAll() {
+      await loadStatus();
+      await loadVideos();
+      await loadSchedules();
+      await loadJobs();
+      await loadLogs();
+    }
+
+    // Check OAuth return notification
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("connected")) {
+      showToast(`✅ تم ربط حساب ${params.get("connected")} بنجاح!`);
+      history.replaceState({}, "", "/");
+    }
+
+    renderDayChips();
+    refreshAll();
+    setInterval(loadStatus, 30000);
+  </script>
+</body>
+</html>

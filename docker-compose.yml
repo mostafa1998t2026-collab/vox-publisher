@@ -1,0 +1,13 @@
+services:
+  vox-publisher:
+    build: .
+    container_name: vox-publisher
+    restart: unless-stopped
+    ports:
+      - "4390:4390"
+    volumes:
+      - ./data:/app/data
+      # Mount your Vox Studio 3 output & data directory when running on a server:
+      # - /path/to/vox-studio-3:/vox-studio-3:ro
+    environment:
+      - TZ=Asia/Riyadh
