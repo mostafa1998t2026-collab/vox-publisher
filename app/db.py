@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import sqlite3
@@ -129,6 +130,69 @@ def init_db() -> None:
             conn.commit()
         finally:
             conn.close()
+    _restore_from_bootstrap_env()
+
+
+def _restore_from_bootstrap_env() -> None:
+    """Restores settings, OAuth tokens, and schedules from VOX_BOOTSTRAP_JSON / VOX_BOOTSTRAP_B64 if DB is fresh."""
+    raw = os.environ.get("VOX_BOOTSTRAP_B64") or os.environ.get("VOX_BOOTSTRAP_JSON")
+    if not raw:
+        return
+    try:
+        if os.environ.get("VOX_BOOTSTRAP_B64"):
+            raw = base64.b64decode(raw.strip()).decode("utf-8")
+        data = json.loads(raw)
+    except Exception as e:
+        print(f"[Bootstrap Restore Error] {e}")
+        return
+
+    with _LOCK:
+        conn = get_conn()
+        try:
+            # Only restore if no OAuth tokens exist yet (fresh ephemeral container)
+            tok_count = conn.execute("SELECT COUNT(*) FROM oauth_tokens").fetchone()[0]
+            if tok_count > 0:
+                return
+
+            for k, v in (data.get("settings") or {}).items():
+                if k in DEFAULT_SETTINGS:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                        (k, json.dumps(v, ensure_ascii=False)),
+                    )
+
+            now = datetime.now().isoformat(timespec="seconds")
+            for plat, tok in (data.get("oauth_tokens") or {}).items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO oauth_tokens (platform, token_json, account_name, updated_at) VALUES (?, ?, ?, ?)",
+                    (plat, json.dumps(tok.get("token", {}), ensure_ascii=False), tok.get("account_name", ""), now),
+                )
+
+            scheds = data.get("schedules") or []
+            if scheds:
+                conn.execute("DELETE FROM recurring_schedules")
+                for s in scheds:
+                    conn.execute(
+                        """
+                        INSERT INTO recurring_schedules
+                        (name, enabled, time_hhmm, days_json, platforms_json, mode, last_triggered_date, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            s.get("name", "نشر يومي تلقائي"),
+                            1 if s.get("enabled", True) else 0,
+                            s.get("time_hhmm", "17:00"),
+                            json.dumps(s.get("days", [0, 1, 2, 3, 4, 5, 6])),
+                            json.dumps(s.get("platforms", ["youtube", "tiktok"])),
+                            s.get("mode", "oldest_unpublished"),
+                            s.get("last_triggered_date", ""),
+                            now,
+                        ),
+                    )
+            conn.commit()
+            print("[Bootstrap Restore] Restored settings, tokens, and schedules from environment.")
+        finally:
+            conn.close()
 
 
 # --- Settings ---
@@ -162,6 +226,69 @@ def update_settings(updates: Dict[str, Any]) -> Dict[str, Any]:
             conn.commit()
         finally:
             conn.close()
+    _restore_from_bootstrap_env()
+
+
+def _restore_from_bootstrap_env() -> None:
+    """Restores settings, OAuth tokens, and schedules from VOX_BOOTSTRAP_JSON / VOX_BOOTSTRAP_B64 if DB is fresh."""
+    raw = os.environ.get("VOX_BOOTSTRAP_B64") or os.environ.get("VOX_BOOTSTRAP_JSON")
+    if not raw:
+        return
+    try:
+        if os.environ.get("VOX_BOOTSTRAP_B64"):
+            raw = base64.b64decode(raw.strip()).decode("utf-8")
+        data = json.loads(raw)
+    except Exception as e:
+        print(f"[Bootstrap Restore Error] {e}")
+        return
+
+    with _LOCK:
+        conn = get_conn()
+        try:
+            # Only restore if no OAuth tokens exist yet (fresh ephemeral container)
+            tok_count = conn.execute("SELECT COUNT(*) FROM oauth_tokens").fetchone()[0]
+            if tok_count > 0:
+                return
+
+            for k, v in (data.get("settings") or {}).items():
+                if k in DEFAULT_SETTINGS:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                        (k, json.dumps(v, ensure_ascii=False)),
+                    )
+
+            now = datetime.now().isoformat(timespec="seconds")
+            for plat, tok in (data.get("oauth_tokens") or {}).items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO oauth_tokens (platform, token_json, account_name, updated_at) VALUES (?, ?, ?, ?)",
+                    (plat, json.dumps(tok.get("token", {}), ensure_ascii=False), tok.get("account_name", ""), now),
+                )
+
+            scheds = data.get("schedules") or []
+            if scheds:
+                conn.execute("DELETE FROM recurring_schedules")
+                for s in scheds:
+                    conn.execute(
+                        """
+                        INSERT INTO recurring_schedules
+                        (name, enabled, time_hhmm, days_json, platforms_json, mode, last_triggered_date, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            s.get("name", "نشر يومي تلقائي"),
+                            1 if s.get("enabled", True) else 0,
+                            s.get("time_hhmm", "17:00"),
+                            json.dumps(s.get("days", [0, 1, 2, 3, 4, 5, 6])),
+                            json.dumps(s.get("platforms", ["youtube", "tiktok"])),
+                            s.get("mode", "oldest_unpublished"),
+                            s.get("last_triggered_date", ""),
+                            now,
+                        ),
+                    )
+            conn.commit()
+            print("[Bootstrap Restore] Restored settings, tokens, and schedules from environment.")
+        finally:
+            conn.close()
     return get_settings()
 
 
@@ -184,6 +311,69 @@ def save_oauth_token(platform: str, token_data: Dict[str, Any], account_name: st
                 ),
             )
             conn.commit()
+        finally:
+            conn.close()
+    _restore_from_bootstrap_env()
+
+
+def _restore_from_bootstrap_env() -> None:
+    """Restores settings, OAuth tokens, and schedules from VOX_BOOTSTRAP_JSON / VOX_BOOTSTRAP_B64 if DB is fresh."""
+    raw = os.environ.get("VOX_BOOTSTRAP_B64") or os.environ.get("VOX_BOOTSTRAP_JSON")
+    if not raw:
+        return
+    try:
+        if os.environ.get("VOX_BOOTSTRAP_B64"):
+            raw = base64.b64decode(raw.strip()).decode("utf-8")
+        data = json.loads(raw)
+    except Exception as e:
+        print(f"[Bootstrap Restore Error] {e}")
+        return
+
+    with _LOCK:
+        conn = get_conn()
+        try:
+            # Only restore if no OAuth tokens exist yet (fresh ephemeral container)
+            tok_count = conn.execute("SELECT COUNT(*) FROM oauth_tokens").fetchone()[0]
+            if tok_count > 0:
+                return
+
+            for k, v in (data.get("settings") or {}).items():
+                if k in DEFAULT_SETTINGS:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                        (k, json.dumps(v, ensure_ascii=False)),
+                    )
+
+            now = datetime.now().isoformat(timespec="seconds")
+            for plat, tok in (data.get("oauth_tokens") or {}).items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO oauth_tokens (platform, token_json, account_name, updated_at) VALUES (?, ?, ?, ?)",
+                    (plat, json.dumps(tok.get("token", {}), ensure_ascii=False), tok.get("account_name", ""), now),
+                )
+
+            scheds = data.get("schedules") or []
+            if scheds:
+                conn.execute("DELETE FROM recurring_schedules")
+                for s in scheds:
+                    conn.execute(
+                        """
+                        INSERT INTO recurring_schedules
+                        (name, enabled, time_hhmm, days_json, platforms_json, mode, last_triggered_date, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            s.get("name", "نشر يومي تلقائي"),
+                            1 if s.get("enabled", True) else 0,
+                            s.get("time_hhmm", "17:00"),
+                            json.dumps(s.get("days", [0, 1, 2, 3, 4, 5, 6])),
+                            json.dumps(s.get("platforms", ["youtube", "tiktok"])),
+                            s.get("mode", "oldest_unpublished"),
+                            s.get("last_triggered_date", ""),
+                            now,
+                        ),
+                    )
+            conn.commit()
+            print("[Bootstrap Restore] Restored settings, tokens, and schedules from environment.")
         finally:
             conn.close()
 
@@ -213,6 +403,69 @@ def delete_oauth_token(platform: str) -> None:
         try:
             conn.execute("DELETE FROM oauth_tokens WHERE platform = ?", (platform,))
             conn.commit()
+        finally:
+            conn.close()
+    _restore_from_bootstrap_env()
+
+
+def _restore_from_bootstrap_env() -> None:
+    """Restores settings, OAuth tokens, and schedules from VOX_BOOTSTRAP_JSON / VOX_BOOTSTRAP_B64 if DB is fresh."""
+    raw = os.environ.get("VOX_BOOTSTRAP_B64") or os.environ.get("VOX_BOOTSTRAP_JSON")
+    if not raw:
+        return
+    try:
+        if os.environ.get("VOX_BOOTSTRAP_B64"):
+            raw = base64.b64decode(raw.strip()).decode("utf-8")
+        data = json.loads(raw)
+    except Exception as e:
+        print(f"[Bootstrap Restore Error] {e}")
+        return
+
+    with _LOCK:
+        conn = get_conn()
+        try:
+            # Only restore if no OAuth tokens exist yet (fresh ephemeral container)
+            tok_count = conn.execute("SELECT COUNT(*) FROM oauth_tokens").fetchone()[0]
+            if tok_count > 0:
+                return
+
+            for k, v in (data.get("settings") or {}).items():
+                if k in DEFAULT_SETTINGS:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                        (k, json.dumps(v, ensure_ascii=False)),
+                    )
+
+            now = datetime.now().isoformat(timespec="seconds")
+            for plat, tok in (data.get("oauth_tokens") or {}).items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO oauth_tokens (platform, token_json, account_name, updated_at) VALUES (?, ?, ?, ?)",
+                    (plat, json.dumps(tok.get("token", {}), ensure_ascii=False), tok.get("account_name", ""), now),
+                )
+
+            scheds = data.get("schedules") or []
+            if scheds:
+                conn.execute("DELETE FROM recurring_schedules")
+                for s in scheds:
+                    conn.execute(
+                        """
+                        INSERT INTO recurring_schedules
+                        (name, enabled, time_hhmm, days_json, platforms_json, mode, last_triggered_date, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            s.get("name", "نشر يومي تلقائي"),
+                            1 if s.get("enabled", True) else 0,
+                            s.get("time_hhmm", "17:00"),
+                            json.dumps(s.get("days", [0, 1, 2, 3, 4, 5, 6])),
+                            json.dumps(s.get("platforms", ["youtube", "tiktok"])),
+                            s.get("mode", "oldest_unpublished"),
+                            s.get("last_triggered_date", ""),
+                            now,
+                        ),
+                    )
+            conn.commit()
+            print("[Bootstrap Restore] Restored settings, tokens, and schedules from environment.")
         finally:
             conn.close()
 
@@ -306,6 +559,69 @@ def update_recurring_schedule(schedule_id: int, fields: Dict[str, Any]) -> Optio
                 (name, enabled, time_hhmm, days_json, platforms_json, mode, last_triggered_date, schedule_id),
             )
             conn.commit()
+        finally:
+            conn.close()
+    _restore_from_bootstrap_env()
+
+
+def _restore_from_bootstrap_env() -> None:
+    """Restores settings, OAuth tokens, and schedules from VOX_BOOTSTRAP_JSON / VOX_BOOTSTRAP_B64 if DB is fresh."""
+    raw = os.environ.get("VOX_BOOTSTRAP_B64") or os.environ.get("VOX_BOOTSTRAP_JSON")
+    if not raw:
+        return
+    try:
+        if os.environ.get("VOX_BOOTSTRAP_B64"):
+            raw = base64.b64decode(raw.strip()).decode("utf-8")
+        data = json.loads(raw)
+    except Exception as e:
+        print(f"[Bootstrap Restore Error] {e}")
+        return
+
+    with _LOCK:
+        conn = get_conn()
+        try:
+            # Only restore if no OAuth tokens exist yet (fresh ephemeral container)
+            tok_count = conn.execute("SELECT COUNT(*) FROM oauth_tokens").fetchone()[0]
+            if tok_count > 0:
+                return
+
+            for k, v in (data.get("settings") or {}).items():
+                if k in DEFAULT_SETTINGS:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                        (k, json.dumps(v, ensure_ascii=False)),
+                    )
+
+            now = datetime.now().isoformat(timespec="seconds")
+            for plat, tok in (data.get("oauth_tokens") or {}).items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO oauth_tokens (platform, token_json, account_name, updated_at) VALUES (?, ?, ?, ?)",
+                    (plat, json.dumps(tok.get("token", {}), ensure_ascii=False), tok.get("account_name", ""), now),
+                )
+
+            scheds = data.get("schedules") or []
+            if scheds:
+                conn.execute("DELETE FROM recurring_schedules")
+                for s in scheds:
+                    conn.execute(
+                        """
+                        INSERT INTO recurring_schedules
+                        (name, enabled, time_hhmm, days_json, platforms_json, mode, last_triggered_date, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            s.get("name", "نشر يومي تلقائي"),
+                            1 if s.get("enabled", True) else 0,
+                            s.get("time_hhmm", "17:00"),
+                            json.dumps(s.get("days", [0, 1, 2, 3, 4, 5, 6])),
+                            json.dumps(s.get("platforms", ["youtube", "tiktok"])),
+                            s.get("mode", "oldest_unpublished"),
+                            s.get("last_triggered_date", ""),
+                            now,
+                        ),
+                    )
+            conn.commit()
+            print("[Bootstrap Restore] Restored settings, tokens, and schedules from environment.")
         finally:
             conn.close()
     for s in list_recurring_schedules():
@@ -418,6 +734,69 @@ def update_scheduled_job(job_id: int, status: str, result: Dict[str, Any]) -> No
                 ),
             )
             conn.commit()
+        finally:
+            conn.close()
+    _restore_from_bootstrap_env()
+
+
+def _restore_from_bootstrap_env() -> None:
+    """Restores settings, OAuth tokens, and schedules from VOX_BOOTSTRAP_JSON / VOX_BOOTSTRAP_B64 if DB is fresh."""
+    raw = os.environ.get("VOX_BOOTSTRAP_B64") or os.environ.get("VOX_BOOTSTRAP_JSON")
+    if not raw:
+        return
+    try:
+        if os.environ.get("VOX_BOOTSTRAP_B64"):
+            raw = base64.b64decode(raw.strip()).decode("utf-8")
+        data = json.loads(raw)
+    except Exception as e:
+        print(f"[Bootstrap Restore Error] {e}")
+        return
+
+    with _LOCK:
+        conn = get_conn()
+        try:
+            # Only restore if no OAuth tokens exist yet (fresh ephemeral container)
+            tok_count = conn.execute("SELECT COUNT(*) FROM oauth_tokens").fetchone()[0]
+            if tok_count > 0:
+                return
+
+            for k, v in (data.get("settings") or {}).items():
+                if k in DEFAULT_SETTINGS:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                        (k, json.dumps(v, ensure_ascii=False)),
+                    )
+
+            now = datetime.now().isoformat(timespec="seconds")
+            for plat, tok in (data.get("oauth_tokens") or {}).items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO oauth_tokens (platform, token_json, account_name, updated_at) VALUES (?, ?, ?, ?)",
+                    (plat, json.dumps(tok.get("token", {}), ensure_ascii=False), tok.get("account_name", ""), now),
+                )
+
+            scheds = data.get("schedules") or []
+            if scheds:
+                conn.execute("DELETE FROM recurring_schedules")
+                for s in scheds:
+                    conn.execute(
+                        """
+                        INSERT INTO recurring_schedules
+                        (name, enabled, time_hhmm, days_json, platforms_json, mode, last_triggered_date, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            s.get("name", "نشر يومي تلقائي"),
+                            1 if s.get("enabled", True) else 0,
+                            s.get("time_hhmm", "17:00"),
+                            json.dumps(s.get("days", [0, 1, 2, 3, 4, 5, 6])),
+                            json.dumps(s.get("platforms", ["youtube", "tiktok"])),
+                            s.get("mode", "oldest_unpublished"),
+                            s.get("last_triggered_date", ""),
+                            now,
+                        ),
+                    )
+            conn.commit()
+            print("[Bootstrap Restore] Restored settings, tokens, and schedules from environment.")
         finally:
             conn.close()
 

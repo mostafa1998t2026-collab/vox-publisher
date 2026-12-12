@@ -340,9 +340,9 @@ class PublisherScheduler:
             except Exception:
                 continue
 
-            # Trigger within a 15-minute window after scheduled time
+            # Trigger within a 2-hour window after scheduled time (handles brief cold-starts/restarts)
             diff = now_mins - target_mins
-            if 0 <= diff <= 15:
+            if 0 <= diff <= 120:
                 db.update_recurring_schedule(sched["id"], {"last_triggered_date": today_str})
                 if sched["mode"] == "oldest_unpublished":
                     publish_oldest_unpublished_video(
