@@ -38,7 +38,7 @@ def get_auth_url(settings: Dict[str, Any], redirect_uri: str) -> str:
         "scope": " ".join(YOUTUBE_SCOPES),
         "access_type": "offline",
         "prompt": "consent",
-        "include_granted_scopes": "true",
+        "include_granted_scopes": "false",
         "state": state,
     }
     return f"{AUTH_URI}?{urllib.parse.urlencode(params)}"
