@@ -1,12 +1,19 @@
 import shutil
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from app import db, drive_sync, vox_reader
 from app.publishers import tiktok, youtube
+
+LOCAL_TZ = timezone(timedelta(hours=3))
+
+
+def now_local() -> datetime:
+    """Returns current time in +03:00 (Riyadh/Istanbul) regardless of host OS/container timezone."""
+    return datetime.now(LOCAL_TZ).replace(tzinfo=None)
 
 
 def _load_all_videos(settings: Dict[str, Any], published_map: Optional[Dict[str, Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
@@ -275,7 +282,7 @@ class PublisherScheduler:
             self._stop_event.wait(self.poll_seconds)
 
     def tick(self) -> None:
-        now = datetime.now()
+        now = now_local()
         self.last_tick = now.isoformat(timespec="seconds")
 
         # 0. Auto-sync new unpublished local videos to Google Drive every 2 minutes
@@ -357,7 +364,7 @@ class PublisherScheduler:
                     )
 
     def get_next_run_info(self) -> Optional[Dict[str, Any]]:
-        now = datetime.now()
+        now = now_local()
         candidates = []
 
         # One-time pending jobs
