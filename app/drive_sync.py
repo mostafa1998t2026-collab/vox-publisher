@@ -321,6 +321,31 @@ def load_drive_videos(
     return videos
 
 
+def get_or_cache_drive_media(filename: str, settings: Dict[str, Any]) -> Optional[Path]:
+    """Downloads a video or thumbnail from Google Drive to a local temp cache for UI preview."""
+    safe_name = Path(filename).name
+    cache_dir = Path(tempfile.gettempdir()) / "vox_media_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cached_path = cache_dir / safe_name
+    if cached_path.exists() and cached_path.stat().st_size > 0:
+        return cached_path
+
+    folder_name = settings.get("drive_folder_name") or "Vox Studio 3"
+    service = _get_drive_service(settings)
+    folder_id = get_or_create_folder(service, folder_name)
+    remote_files = _list_folder_files(service, folder_id)
+    if safe_name not in remote_files:
+        return None
+
+    req = service.files().get_media(fileId=remote_files[safe_name]["id"])
+    with open(cached_path, "wb") as f:
+        downloader = MediaIoBaseDownload(f, req, chunksize=8 * 1024 * 1024)
+        done = False
+        while not done:
+            _, done = downloader.next_chunk()
+    return cached_path
+
+
 def download_drive_video_to_temp(video: Dict[str, Any], settings: Dict[str, Any]) -> Tuple[str, Optional[str]]:
     service = _get_drive_service(settings)
     tmp_dir = Path(tempfile.mkdtemp(prefix="vox_drive_"))

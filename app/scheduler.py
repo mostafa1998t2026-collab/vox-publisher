@@ -30,6 +30,11 @@ def publish_video_to_platforms(
     yt_desc_override: Optional[str] = None,
     tt_caption_override: Optional[str] = None,
     trigger_source: str = "manual",
+    tt_publish_mode: Optional[str] = None,
+    tt_privacy_level: Optional[str] = None,
+    tt_disable_comment: bool = False,
+    tt_disable_duet: bool = False,
+    tt_disable_stitch: bool = False,
 ) -> Dict[str, Any]:
     settings = db.get_settings()
     dry_run = bool(settings.get("dry_run", True))
@@ -88,6 +93,11 @@ def publish_video_to_platforms(
                         caption=tt_caption,
                         settings=settings,
                         dry_run=dry_run,
+                        publish_mode_override=tt_publish_mode,
+                        privacy_level_override=tt_privacy_level,
+                        disable_comment=tt_disable_comment,
+                        disable_duet=tt_disable_duet,
+                        disable_stitch=tt_disable_stitch,
                     )
                 else:
                     raise ValueError(f"منصة غير مدعومة: {plat}")

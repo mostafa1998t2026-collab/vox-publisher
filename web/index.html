@@ -579,6 +579,12 @@
       </div>
       <input type="hidden" id="m-file" />
       <div class="field">
+        <label>🎬 معاينة الفيديو (Publish Preview)</label>
+        <div style="background:#000; border:1px solid var(--border); border-radius:10px; overflow:hidden; max-height:240px; display:flex; justify-content:center;">
+          <video id="m-video-preview" controls preload="metadata" style="max-height:240px; width:100%; object-fit:contain;"></video>
+        </div>
+      </div>
+      <div class="field">
         <label>العنوان (YouTube Title)</label>
         <input type="text" id="m-title" />
       </div>
@@ -597,9 +603,52 @@
             <input type="checkbox" id="m-plat-yt" checked /> YouTube Shorts
           </label>
           <label style="display:flex; gap:6px; align-items:center; cursor:pointer;">
-            <input type="checkbox" id="m-plat-tt" checked /> TikTok
+            <input type="checkbox" id="m-plat-tt" checked onchange="toggleTikTokOptionsBox()" /> TikTok
           </label>
         </div>
+      </div>
+      <div class="meta-box" id="m-tt-options-box" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <label style="margin:0;">🎵 إعدادات النشر على TikTok (Direct Post)</label>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="loadModalTikTokCreatorInfo()">🔄 تحديث معلومات الحساب</button>
+        </div>
+        <div id="m-tt-creator-info" style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+          جاري جلب معلومات منشئ تيك توك (Creator Info API)...
+        </div>
+        <div class="form-grid" style="gap:10px;">
+          <div class="field" style="margin-bottom:6px;">
+            <label>وضع النشر على تيك توك</label>
+            <select id="m-tt-mode">
+              <option value="direct">🚀 نشر مباشر (Direct Post)</option>
+              <option value="inbox">📥 مسودة في التطبيق (Inbox Draft)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label>الخصوصية (Privacy Level)</label>
+            <select id="m-tt-privacy">
+              <option value="">-- اختر الخصوصية --</option>
+              <option value="PUBLIC_TO_EVERYONE">عام للجميع (Public)</option>
+              <option value="MUTUAL_FOLLOW_FRIENDS">الأصدقاء فقط (Friends)</option>
+              <option value="FOLLOWER_OF_CREATOR">المتابعون فقط (Followers)</option>
+              <option value="SELF_ONLY">أنا فقط (Private / Only Me)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:14px; margin:8px 0; font-size:13px;">
+          <label style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+            <input type="checkbox" id="m-tt-allow-comment" checked /> السماح بالتعليقات (Comment)
+          </label>
+          <label style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+            <input type="checkbox" id="m-tt-allow-duet" checked /> السماح بـ Duet
+          </label>
+          <label style="display:flex; gap:6px; align-items:center; cursor:pointer;">
+            <input type="checkbox" id="m-tt-allow-stitch" checked /> السماح بـ Stitch
+          </label>
+        </div>
+        <label style="display:flex; gap:8px; align-items:center; cursor:pointer; font-size:12.5px; color:#c7d2fe; margin-top:6px;">
+          <input type="checkbox" id="m-tt-consent" />
+          <span>أؤكد مراجعة الفيديو والوصف وأوافق على نشره إلى حسابي في TikTok.</span>
+        </label>
       </div>
       <div class="field" id="m-schedule-field">
         <label>تاريخ ووقت النشر (للجدولة لوقت محدد)</label>
@@ -841,6 +890,61 @@
       openModal(state.videos[idx]);
     }
 
+    const PRIVACY_LABELS = {
+      PUBLIC_TO_EVERYONE: "عام للجميع (Everyone)",
+      MUTUAL_FOLLOW_FRIENDS: "الأصدقاء (Friends)",
+      FOLLOWER_OF_CREATOR: "المتابعون (Followers)",
+      SELF_ONLY: "أنا فقط (Only Me / Private)"
+    };
+
+    function toggleTikTokOptionsBox() {
+      const box = document.getElementById("m-tt-options-box");
+      if (box) box.style.display = document.getElementById("m-plat-tt").checked ? "block" : "none";
+    }
+
+    async function loadModalTikTokCreatorInfo() {
+      const infoEl = document.getElementById("m-tt-creator-info");
+      const privSel = document.getElementById("m-tt-privacy");
+      infoEl.textContent = "⏳ جاري جلب معلومات المنشئ من TikTok Creator Info API...";
+      try {
+        const res = await api("/api/tiktok/creator-info");
+        if (!res.ok || !res.creator_info) {
+          infoEl.innerHTML = `<span style="color:#fcd34d;">⚠️ ${esc(res.error || "تعذر جلب معلومات المنشئ")}</span>`;
+          return;
+        }
+        const c = res.creator_info;
+        const avatar = c.creator_avatar_url
+          ? `<img src="${esc(c.creator_avatar_url)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;">`
+          : "";
+        const maxDur = c.max_video_post_duration_sec ? ` · أقصى مدة: ${c.max_video_post_duration_sec} ثانية` : "";
+        infoEl.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;color:var(--text);">
+            ${avatar}
+            <div>
+              <b>${esc(c.creator_nickname || c.creator_username || "TikTok Creator")}</b>
+              <span style="color:var(--muted);font-size:12px;">@${esc(c.creator_username || "")}${maxDur}</span>
+            </div>
+          </div>`;
+
+        if (Array.isArray(c.privacy_level_options) && c.privacy_level_options.length) {
+          privSel.innerHTML = `<option value="">-- اختر الخصوصية --</option>` +
+            c.privacy_level_options.map(opt => `<option value="${esc(opt)}">${esc(PRIVACY_LABELS[opt] || opt)}</option>`).join("");
+        }
+
+        const cChk = document.getElementById("m-tt-allow-comment");
+        const dChk = document.getElementById("m-tt-allow-duet");
+        const sChk = document.getElementById("m-tt-allow-stitch");
+        cChk.disabled = !!c.comment_disabled;
+        cChk.checked = !c.comment_disabled;
+        dChk.disabled = !!c.duet_disabled;
+        dChk.checked = !c.duet_disabled;
+        sChk.disabled = !!c.stitch_disabled;
+        sChk.checked = !c.stitch_disabled;
+      } catch (e) {
+        infoEl.innerHTML = `<span style="color:#fda4af;">❌ ${esc(e.message)}</span>`;
+      }
+    }
+
     function openModal(v) {
       document.getElementById("m-file").value = v.file;
       document.getElementById("m-title").value = v.title || "";
@@ -848,6 +952,13 @@
       document.getElementById("m-tt-caption").value = v.publish_tiktok || v.description || "";
       document.getElementById("m-plat-yt").checked = true;
       document.getElementById("m-plat-tt").checked = true;
+      document.getElementById("m-tt-consent").checked = false;
+      document.getElementById("m-tt-mode").value = state.status?.tiktok?.publish_mode || "direct";
+      const preview = document.getElementById("m-video-preview");
+      preview.src = "/api/media/" + encodeURIComponent(v.file);
+      preview.poster = v.thumb_file ? ("/api/media/" + encodeURIComponent(v.thumb_file)) : "";
+      toggleTikTokOptionsBox();
+      loadModalTikTokCreatorInfo();
       // Default datetime: +1 hour
       const d = new Date(Date.now() + 3600 * 1000);
       const pad = n => String(n).padStart(2, "0");
@@ -857,6 +968,8 @@
     }
 
     function closeModal() {
+      const preview = document.getElementById("m-video-preview");
+      if (preview) { preview.pause(); preview.removeAttribute("src"); }
       document.getElementById("pub-modal").classList.remove("open");
     }
 
@@ -870,6 +983,16 @@
     async function submitPublishNow() {
       const platforms = getModalPlatforms();
       if (!platforms.length) return showToast("اختر منصة واحدة على الأقل.");
+      const ttMode = document.getElementById("m-tt-mode").value;
+      const ttPrivacy = document.getElementById("m-tt-privacy").value;
+      if (platforms.includes("tiktok")) {
+        if (ttMode === "direct" && !ttPrivacy) {
+          return showToast("اختر خصوصية الفيديو على تيك توك قبل النشر المباشر.");
+        }
+        if (!document.getElementById("m-tt-consent").checked) {
+          return showToast("يرجى تأكيد الموافقة على نشر المحتوى إلى حساب تيك توك.");
+        }
+      }
       const btn = document.getElementById("m-btn-now");
       btn.disabled = true;
       showToast("⏳ جاري النشر...");
@@ -882,6 +1005,11 @@
             title: document.getElementById("m-title").value,
             youtube_description: document.getElementById("m-yt-desc").value,
             tiktok_caption: document.getElementById("m-tt-caption").value,
+            tiktok_publish_mode: ttMode,
+            tiktok_privacy_level: ttPrivacy || null,
+            tiktok_disable_comment: !document.getElementById("m-tt-allow-comment").checked,
+            tiktok_disable_duet: !document.getElementById("m-tt-allow-duet").checked,
+            tiktok_disable_stitch: !document.getElementById("m-tt-allow-stitch").checked,
           }),
         });
         closeModal();

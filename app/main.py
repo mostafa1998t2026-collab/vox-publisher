@@ -61,6 +61,11 @@ class PublishNowRequest(BaseModel):
     title: Optional[str] = None
     youtube_description: Optional[str] = None
     tiktok_caption: Optional[str] = None
+    tiktok_publish_mode: Optional[str] = None
+    tiktok_privacy_level: Optional[str] = None
+    tiktok_disable_comment: bool = False
+    tiktok_disable_duet: bool = False
+    tiktok_disable_stitch: bool = False
 
 
 class PublishLatestRequest(BaseModel):
@@ -240,10 +245,31 @@ def api_media(filename: str):
     # Prevent path traversal
     safe_name = Path(filename).name
     settings = db.get_settings()
+    if settings.get("storage_mode") == "google_drive":
+        try:
+            cached = drive_sync.get_or_cache_drive_media(safe_name, settings)
+            if cached and cached.exists():
+                return FileResponse(str(cached))
+        except Exception:
+            pass
+        raise HTTPException(status_code=404, detail="Drive media file not found")
+
     media_path = Path(settings["vox_project_path"]) / "out" / safe_name
     if not media_path.exists() or not media_path.is_file():
         raise HTTPException(status_code=404, detail="Media file not found")
     return FileResponse(str(media_path))
+
+
+# --- TikTok Creator Info ---
+
+@app.get("/api/tiktok/creator-info")
+def api_tiktok_creator_info():
+    settings = db.get_settings()
+    try:
+        info = tiktok.query_creator_info(settings)
+        return {"ok": True, "creator_info": info}
+    except Exception as e:
+        return {"ok": False, "creator_info": None, "error": str(e)}
 
 
 # --- Publishing ---
@@ -259,6 +285,11 @@ def api_publish_now(req: PublishNowRequest):
         yt_desc_override=req.youtube_description,
         tt_caption_override=req.tiktok_caption,
         trigger_source="manual",
+        tt_publish_mode=req.tiktok_publish_mode,
+        tt_privacy_level=req.tiktok_privacy_level,
+        tt_disable_comment=req.tiktok_disable_comment,
+        tt_disable_duet=req.tiktok_disable_duet,
+        tt_disable_stitch=req.tiktok_disable_stitch,
     )
 
 

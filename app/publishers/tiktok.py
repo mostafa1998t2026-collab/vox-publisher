@@ -5,7 +5,7 @@ import secrets
 import time
 import urllib.parse
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import requests
 
@@ -14,6 +14,7 @@ from app import db
 TIKTOK_AUTH_URI = "https://www.tiktok.com/v2/auth/authorize/"
 TIKTOK_TOKEN_URI = "https://open.tiktokapis.com/v2/oauth/token/"
 TIKTOK_USER_INFO_URI = "https://open.tiktokapis.com/v2/user/info/"
+TIKTOK_CREATOR_INFO_URI = "https://open.tiktokapis.com/v2/post/publish/creator_info/query/"
 TIKTOK_INBOX_INIT_URI = "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/"
 TIKTOK_DIRECT_INIT_URI = "https://open.tiktokapis.com/v2/post/publish/video/init/"
 TIKTOK_STATUS_URI = "https://open.tiktokapis.com/v2/post/publish/status/fetch/"
@@ -152,11 +153,34 @@ def _get_valid_access_token(settings: Dict[str, Any]) -> str:
     return token_data["access_token"]
 
 
+def query_creator_info(settings: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Calls TikTok Creator Info API (/v2/post/publish/creator_info/query/)
+    to fetch creator nickname, avatar, allowed privacy levels, and interaction limits.
+    """
+    access_token = _get_valid_access_token(settings)
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json; charset=UTF-8",
+    }
+    resp = requests.post(TIKTOK_CREATOR_INFO_URI, headers=headers, json={}, timeout=20)
+    data = resp.json()
+    err = data.get("error", {})
+    if resp.status_code != 200 or err.get("code", "ok") != "ok":
+        raise RuntimeError(f"فشل جلب معلومات منشئ تيك توك (Creator Info): {err.get('message') or data}")
+    return data.get("data", {})
+
+
 def publish_video(
     video_path: str,
     caption: str,
     settings: Dict[str, Any],
     dry_run: bool = False,
+    publish_mode_override: Optional[str] = None,
+    privacy_level_override: Optional[str] = None,
+    disable_comment: bool = False,
+    disable_duet: bool = False,
+    disable_stitch: bool = False,
 ) -> Dict[str, Any]:
     vp = Path(video_path)
     if not vp.exists():
@@ -165,8 +189,8 @@ def publish_video(
     video_size = vp.stat().st_size
     size_mb = round(video_size / (1024 * 1024), 2)
     safe_caption = (caption or vp.stem).strip()[:2200]
-    mode = settings.get("tiktok_publish_mode", "inbox")
-    privacy = settings.get("tiktok_privacy_level", "PUBLIC_TO_EVERYONE")
+    mode = (publish_mode_override or settings.get("tiktok_publish_mode", "inbox")).strip()
+    privacy = (privacy_level_override or settings.get("tiktok_privacy_level", "PUBLIC_TO_EVERYONE")).strip()
 
     # TikTok chunk rules:
     # - Single chunk allowed for <= 64MB (chunk_size = video_size, total_chunk_count = 1)
@@ -191,9 +215,9 @@ def publish_video(
             "post_info": {
                 "title": safe_caption,
                 "privacy_level": privacy,
-                "disable_duet": False,
-                "disable_comment": False,
-                "disable_stitch": False,
+                "disable_duet": bool(disable_duet),
+                "disable_comment": bool(disable_comment),
+                "disable_stitch": bool(disable_stitch),
             },
             "source_info": source_info,
         }
