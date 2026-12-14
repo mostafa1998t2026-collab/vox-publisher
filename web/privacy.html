@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Vox Publisher</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #131826;
+      --border: #252f4a;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #161d35 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 32px 16px;
+    }
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 36px;
+    }
+    h1 { margin-top: 0; font-size: 28px; }
+    h2 { margin-top: 28px; font-size: 19px; color: #c7d2fe; }
+    p, li { color: #cbd5e1; font-size: 15px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .meta { color: var(--muted); font-size: 13.5px; margin-bottom: 24px; }
+    .nav { display: flex; gap: 16px; margin-bottom: 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="nav">
+      <a href="/">← Back to Vox Publisher</a>
+      <a href="/terms">Terms of Service</a>
+    </div>
+
+    <h1>Privacy Policy</h1>
+    <div class="meta">Effective Date: December 14, 2026 · Application: Vox Publisher (Vox Studio 3)</div>
+
+    <p>
+      This Privacy Policy explains how <strong>Vox Publisher</strong> ("the Application", "we", "us") collects, uses,
+      stores, and protects information when you connect your TikTok, YouTube, or Google Drive accounts to schedule
+      and publish video content created in Vox Studio 3.
+    </p>
+
+    <h2>1. Information We Access</h2>
+    <p>When you explicitly authorize an integration via official OAuth 2.0 consent screens, we only access the minimum data required to perform user-requested publishing:</p>
+    <ul>
+      <li><strong>TikTok Account Data:</strong> Basic profile identifier/display name (<code>user.info.basic</code>) and permission to upload or publish video files to your TikTok account (<code>video.upload</code>, <code>video.publish</code>) strictly upon your manual trigger or configured schedule.</li>
+      <li><strong>YouTube Account Data:</strong> Channel title and permission to upload videos and thumbnails to your YouTube channel (<code>youtube.upload</code>, <code>youtube.readonly</code>).</li>
+      <li><strong>Google Drive Data:</strong> Access restricted solely to files and folders created or opened by the Application (<code>drive.file</code>) to read your queued videos and metadata.</li>
+      <li><strong>User-Provided Content:</strong> Video files, thumbnails, titles, descriptions, hashtags, and publishing schedules configured by you.</li>
+    </ul>
+
+    <h2>2. How We Use Your Information</h2>
+    <p>Your information and OAuth tokens are used exclusively to:</p>
+    <ul>
+      <li>Authenticate your connected accounts with official TikTok and Google APIs.</li>
+      <li>Upload and publish your selected or scheduled videos with the titles, captions, and privacy settings you choose.</li>
+      <li>Prevent duplicate uploads by recording publishing status and logs.</li>
+    </ul>
+    <p>We <strong>do not</strong> sell, rent, trade, or share your personal data, OAuth tokens, or content with third parties for advertising, profiling, or unrelated purposes.</p>
+
+    <h2>3. Data Storage and Security</h2>
+    <ul>
+      <li>OAuth access tokens, refresh tokens, schedules, and publish logs are stored within your private Application instance database and protected configuration environment.</li>
+      <li>All API communications with TikTok, YouTube, and Google Drive occur over encrypted HTTPS/TLS connections.</li>
+      <li>Temporary downloaded video files from Google Drive are deleted immediately after publishing completes.</li>
+    </ul>
+
+    <h2>4. Data Retention and Revocation</h2>
+    <p>
+      We retain your OAuth tokens and publishing logs only as long as your account remains connected to the Application.
+      You may disconnect any account at any time using the <strong>Disconnect</strong> button in the Application's Settings,
+      or by revoking access directly in your
+      <a href="https://www.tiktok.com/setting" target="_blank" rel="noopener">TikTok Account Settings</a> or
+      <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google Account Permissions</a>.
+    </p>
+
+    <h2>5. Children's Privacy</h2>
+    <p>
+      Vox Publisher is intended for content creators and is not directed to individuals under the age of 13 (or the applicable minimum age in your jurisdiction).
+    </p>
+
+    <h2>6. Contact Us</h2>
+    <p>
+      If you have any questions or data-deletion requests regarding this Privacy Policy, please contact us at:
+      <a href="mailto:mostafa1998t2026@gmail.com">mostafa1998t2026@gmail.com</a>.
+    </p>
+  </div>
+</body>
+</html>

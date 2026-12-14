@@ -110,6 +110,22 @@ def index():
     return HTMLResponse(index_file.read_text(encoding="utf-8"))
 
 
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy_policy():
+    page = WEB_DIR / "privacy.html"
+    if not page.exists():
+        return HTMLResponse("<h1>Privacy Policy not found</h1>", status_code=404)
+    return HTMLResponse(page.read_text(encoding="utf-8"))
+
+
+@app.get("/terms", response_class=HTMLResponse)
+def terms_of_service():
+    page = WEB_DIR / "terms.html"
+    if not page.exists():
+        return HTMLResponse("<h1>Terms of Service not found</h1>", status_code=404)
+    return HTMLResponse(page.read_text(encoding="utf-8"))
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "scheduler_last_tick": scheduler_instance.last_tick}
