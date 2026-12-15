@@ -249,7 +249,8 @@ def update_settings(updates: Dict[str, Any]) -> Dict[str, Any]:
                     )
             conn.commit()
         finally:
-            conn.close()    return get_settings()
+            conn.close()
+    return get_settings()
 
 
 # --- OAuth Tokens ---
