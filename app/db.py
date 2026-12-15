@@ -413,7 +413,8 @@ def update_recurring_schedule(schedule_id: int, fields: Dict[str, Any]) -> Optio
             )
             conn.commit()
         finally:
-            conn.close()    for s in list_recurring_schedules():
+            conn.close()
+    for s in list_recurring_schedules():
         if s["id"] == schedule_id:
             return s
     return None
