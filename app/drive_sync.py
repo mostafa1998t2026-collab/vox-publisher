@@ -17,6 +17,7 @@ from app import db, vox_reader
 
 DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder"
 UI_VIDEOS_NAME = "ui_videos.json"
+CLOUD_STATE_NAME = "vox_cloud_state.json"
 DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 AUTH_URI = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -160,15 +161,45 @@ def _download_json(service, file_id: str) -> Any:
     return json.loads(buf.getvalue().decode("utf-8"))
 
 
-def _upload_or_update_json(service, folder_id: str, existing_id: Optional[str], data: Any) -> str:
+def _upload_or_update_json(service, folder_id: str, existing_id: Optional[str], data: Any, filename: str = UI_VIDEOS_NAME) -> str:
     raw = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
     media = MediaInMemoryUpload(raw, mimetype="application/json", resumable=False)
     if existing_id:
         res = service.files().update(fileId=existing_id, media_body=media, fields="id").execute()
         return res["id"]
-    meta = {"name": UI_VIDEOS_NAME, "parents": [folder_id]}
+    meta = {"name": filename, "parents": [folder_id]}
     res = service.files().create(body=meta, media_body=media, fields="id").execute()
     return res["id"]
+
+
+def save_cloud_state_to_drive(settings: Dict[str, Any], tokens: Dict[str, Any]) -> bool:
+    """Saves latest OAuth tokens to vox_cloud_state.json on Google Drive so Render restarts never lose refreshed tokens."""
+    try:
+        folder_name = settings.get("drive_folder_name") or "Vox Studio 3"
+        service = _get_drive_service(settings)
+        folder_id = get_or_create_folder(service, folder_name)
+        remote_files = _list_folder_files(service, folder_id)
+        existing_id = remote_files[CLOUD_STATE_NAME]["id"] if CLOUD_STATE_NAME in remote_files else None
+        _upload_or_update_json(service, folder_id, existing_id, {"oauth_tokens": tokens}, filename=CLOUD_STATE_NAME)
+        return True
+    except Exception as e:
+        print(f"[Cloud State Save Error] {e}")
+        return False
+
+
+def load_cloud_state_from_drive(settings: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Loads persisted OAuth tokens from vox_cloud_state.json on Google Drive."""
+    try:
+        folder_name = settings.get("drive_folder_name") or "Vox Studio 3"
+        service = _get_drive_service(settings)
+        folder_id = get_or_create_folder(service, folder_name)
+        remote_files = _list_folder_files(service, folder_id)
+        if CLOUD_STATE_NAME not in remote_files:
+            return None
+        return _download_json(service, remote_files[CLOUD_STATE_NAME]["id"])
+    except Exception as e:
+        print(f"[Cloud State Load Error] {e}")
+        return None
 
 
 def sync_local_to_drive(local_vox_path: str, settings: Dict[str, Any]) -> Dict[str, Any]:
